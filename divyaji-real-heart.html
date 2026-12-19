@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Divyaji, a real heart</title>
+<meta name="claude:search" content="A realistic anatomical human heart built from thousands of tiny words, each saying I love you Divyaji in a different language. It has ventricles, atria, aorta, pulmonary trunk, veins and coronary arteries, beats with a lub-dub rhythm, and glows under golden divine rays. Drag to turn it, tap to scatter the words.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#06020a;--ink:#ffe7b8;--sub:#ff9aa6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#06020a;--ink:#ffe7b8;--sub:#ff9aa6}}
+:root[data-theme="dark"]{--bg:#06020a;--ink:#ffe7b8;--sub:#ff9aa6}
+html,body{height:100%;margin:0}
+body{background:var(--bg);overflow:hidden;font-family:Georgia,"Times New Roman",serif;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.cap{position:fixed;left:0;right:0;bottom:0;text-align:center;padding:0 16px calc(22px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.cap h1{margin:0;font-weight:400;font-size:clamp(28px,7vw,52px);letter-spacing:.06em;color:var(--ink);text-shadow:0 0 18px #ffb84d99,0 0 42px #ff3b4a55}
+.cap p{margin:6px 0 0;font-size:clamp(12px,3.2vw,15px);letter-spacing:.2em;text-transform:uppercase;color:var(--sub);opacity:.85}
+.top{position:fixed;top:0;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0;pointer-events:none;z-index:5}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
+.bar button,.ph button{font:inherit;font-size:13px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid rgba(255,214,140,.35);border-radius:99px;padding:7px 14px;cursor:pointer;backdrop-filter:blur(6px)}
+.tick{text-align:center;opacity:0;transition:opacity .35s;max-width:92vw}
+.tick.on{opacity:1}
+.tick small{display:block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--sub)}
+.tick div{font-size:clamp(20px,5.5vw,34px);color:var(--ink);text-shadow:0 0 14px #ffb84d88;line-height:1.25}
+.pn{position:fixed;inset:0;z-index:9;background:rgba(7,2,12,.96);overflow-y:auto;touch-action:pan-y;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px));color:var(--ink)}
+.pn[hidden]{display:none}
+.ph{position:sticky;top:0;display:flex;gap:8px;padding-bottom:10px;background:rgba(7,2,12,.97)}
+.ph input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 14px;border-radius:99px;border:1px solid rgba(255,214,140,.4);background:rgba(255,255,255,.06);color:var(--ink)}
+.ls{columns:240px;column-gap:12px}
+.it{break-inside:avoid;padding:9px 12px;margin-bottom:8px;border:1px solid rgba(255,214,140,.18);border-radius:12px;cursor:pointer}
+.it b{display:block;font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--sub)}
+.it span{font-size:19px;line-height:1.35}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top"><div class="bar"><button id="ba">🌍 All languages</button><button id="br">🎲 Surprise me</button><button id="bs">💌 Share love</button></div><div class="tick" id="tk"><small id="tn"></small><div id="tp" dir="auto"></div></div></div>
+<div class="pn" id="pn" hidden><div class="ph"><input id="q" type="search" placeholder="Search a language or a word"><button id="bc">✕</button></div><div class="ls" id="ls"></div></div>
+
+<div class="cap"><h1>Divyaji</h1><p id="sub"></p></div>
+<script>
+const DATA=[["English", "I Love You, Divyajiii"], ["Hindi", "मुझे तुमसे प्यार है, दिव्याजी"], ["Sanskrit", "अहं त्वयि प्रेम करोमि, दिव्याजी"], ["Urdu", "مجھے تم سے پیار ہے، دیویا جی"], ["Bengali", "আমি তোমাকে ভালোবাসি, দিব্যাজি"], ["Marathi", "माझं तुझ्यावर प्रेम आहे, दिव्याजी"], ["Gujarati", "હું તને પ્રેમ કરું છું, દિવ્યાજી"], ["Punjabi", "ਮੈਨੂੰ ਤੇਰੇ ਨਾਲ ਪਿਆਰ ਹੈ, ਦਿਵਿਆ ਜੀ"], ["Tamil", "நான் உன்னை காதலிக்கிறேன், திவ்யாஜி"], ["Telugu", "నేను నిన్ను ప్రేమిస్తున్నాను, దివ్యాజీ"], ["Kannada", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ, ದಿವ್ಯಾಜಿ"], ["Malayalam", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു, ദിവ്യാജി"], ["Odia", "ମୁଁ ତୁମକୁ ଭଲ ପାଏ, ଦିବ୍ୟାଜି"], ["Assamese", "মই তোমাক ভাল পাওঁ, দিব্যাজী"], ["Nepali", "म तिमीलाई माया गर्छु, दिव्याजी"], ["Spanish", "Te amo, Divyajiii"], ["French", "Je t’aime, Divyajiii"], ["German", "Ich liebe dich, Divyajiii"], ["Italian", "Ti amo, Divyajiii"], ["Portuguese", "Eu te amo, Divyajiii"], ["Russian", "Я тебя люблю, Divyajiii"], ["Arabic", "أحبك، ديفياجي"], ["Chinese", "我爱你, Divyajiii"], ["Japanese", "愛してるよ, Divyajiii"], ["Korean", "사랑해, Divyajiii"], ["Turkish", "Seni seviyorum, Divyajiii"], ["Greek", "Σ’ αγαπώ, Divyajiii"], ["Dutch", "Ik hou van jou, Divyajiii"], ["Swedish", "Jag älskar dig, Divyajiii"], ["Thai", "ฉันรักคุณ, Divyajiii"], ["Vietnamese", "Tôi yêu bạn, Divyajiii"], ["Indonesian", "Aku cinta kamu, Divyajiii"], ["Malay", "Saya cintakan awak, Divyajiii"], ["Filipino", "Mahal kita, Divyajiii"], ["Swahili", "Nakupenda, Divyajiii"], ["Hebrew", "אני אוהב אותך, Divyajiii"], ["Persian", "دوستت دارم, Divyajiii"], ["Polish", "Kocham cię, Divyajiii"], ["Ukrainian", "Я тебе кохаю, Divyajiii"], ["Czech", "Miluji tě, Divyajiii"], ["Slovak", "Ľúbim ťa, Divyajiii"], ["Hungarian", "Szeretlek, Divyajiii"], ["Romanian", "Te iubesc, Divyajiii"], ["Bulgarian", "Обичам те, Divyajiii"], ["Serbian", "Волим те, Divyajiii"], ["Croatian", "Volim te, Divyajiii"], ["Slovenian", "Ljubim te, Divyajiii"], ["Danish", "Jeg elsker dig, Divyajiii"], ["Norwegian", "Jeg elsker deg, Divyajiii"], ["Finnish", "Rakastan sinua, Divyajiii"], ["Icelandic", "Ég elska þig, Divyajiii"], ["Irish", "Tá grá agam duit, Divyajiii"], ["Welsh", "Rwy’n dy garu di, Divyajiii"], ["Scottish Gaelic", "Tha gaol agam ort, Divyajiii"], ["Esperanto", "Mi amas vin, Divyajiii"], ["Albanian", "Të dua, Divyajiii"], ["Macedonian", "Те сакам, Divyajiii"], ["Lithuanian", "Aš tave myliu, Divyajiii"], ["Latvian", "Es tevi mīlu, Divyajiii"], ["Estonian", "Ma armastan sind, Divyajiii"], ["Georgian", "მიყვარხარ, Divyajiii"], ["Armenian", "Ես քեզ սիրում եմ, Divyajiii"], ["Azerbaijani", "Mən səni sevirəm, Divyajiii"], ["Kazakh", "Мен сені жақсы көремін, Divyajiii"], ["Uzbek", "Men seni sevaman, Divyajiii"], ["Kyrgyz", "Мен сени сүйөм, Divyajiii"], ["Mongolian", "Би чамд хайртай, Divyajiii"], ["Burmese", "မင်းကိုချစ်တယ်, Divyajiii"], ["Khmer", "ខ្ញុំស្រឡាញ់អ្នក, Divyajiii"], ["Lao", "ຂ້ອຍຮັກເຈົ້າ, Divyajiii"], ["Sinhala", "මම ඔයාට ආදරෙයි, Divyajiii"], ["Dhivehi", "އަހަރެން ދެކެ ލޯބިވޭ, Divyajiii"], ["Pashto", "زه تا سره مینه لرم, Divyajiii"], ["Kurdish (Kurmanji)", "Ez ji te hez dikim, Divyajiii"], ["Tajik", "Ман туро дӯст медорам, Divyajiii"], ["Turkmen", "Men seni söýýärin, Divyajiii"], ["Tatar", "Мин сине яратам, Divyajiii"], ["Bashkir", "Мин һине яратам, Divyajiii"], ["Yiddish", "איך האָב דיך ליב, Divyajiii"], ["Luxembourgish", "Ech hunn dech gär, Divyajiii"], ["Maltese", "Inħobbok, Divyajiii"], ["Basque", "Maite zaitut, Divyajiii"], ["Catalan", "T’estimo, Divyajiii"], ["Galician", "Quérote, Divyajiii"], ["Afrikaans", "Ek is lief vir jou, Divyajiii"], ["Zulu", "Ngiyakuthanda, Divyajiii"], ["Xhosa", "Ndiyakuthanda, Divyajiii"], ["Yoruba", "Mo nífẹ̀ẹ́ rẹ, Divyajiii"], ["Igbo", "A hụrụ m gị n’anya, Divyajiii"], ["Hausa", "Ina son ki, Divyajiii"], ["Amharic", "እወድሻለሁ, Divyajiii"], ["Somali", "Waan ku jeclahay, Divyajiii"], ["Malagasy", "Tiako ianao, Divyajiii"], ["Sesotho", "Kea u rata, Divyajiii"], ["Setswana", "Ke a go rata, Divyajiii"], ["Shona", "Ndinokuda, Divyajiii"], ["Kinyarwanda", "Ndagukunda, Divyajiii"], ["Chichewa", "Ndimakukonda, Divyajiii"], ["Wolof", "Dama la bëgg, Divyajiii"], ["Akan (Twi)", "Me dɔ wo, Divyajiii"], ["Ewe", "Melɔ̃ wò, Divyajiii"], ["Lingala", "Nalingi yo, Divyajiii"], ["Kikongo", "Mono ke zolaka nge, Divyajiii"], ["Luganda", "Nkwagala, Divyajiii"], ["Oromo", "Sin jaalladha, Divyajiii"], ["Bambara", "N b’i fɛ, Divyajiii"], ["Fula", "Mi yiɗi ma, Divyajiii"], ["Tamazight", "Hemleɣ-k, Divyajiii"], ["Kabyle", "Ḥemmleɣ-k, Divyajiii"], ["Corsican", "Ti tengu caru, Divyajiii"], ["Sardinian", "Deo t’amo, Divyajiii"], ["Sicilian", "Ti amu, Divyajiii"], ["Neapolitan", "Te voglio bene, Divyajiii"], ["Venetian", "Te vojo ben, Divyajiii"], ["Romansh", "Jau t’am, Divyajiii"], ["Occitan", "T’aimi, Divyajiii"], ["Breton", "Me az kar, Divyajiii"], ["Manx", "Ta graih aym ort, Divyajiii"], ["Faroese", "Eg elski teg, Divyajiii"], ["Greenlandic", "Asavakkit, Divyajiii"], ["Māori", "Aroha ahau ki a koe, Divyajiii"], ["Hawaiian", "Aloha au iā ʻoe, Divyajiii"], ["Samoan", "Ou te alofa ia te oe, Divyajiii"], ["Tongan", "ʻOku ou ʻofa atu, Divyajiii"], ["Fijian", "Au domoni iko, Divyajiii"], ["Tahitian", "Ua here vau ia oe, Divyajiii"], ["Chamorro", "Hu guaiya hao, Divyajiii"], ["Marshallese", "Ij yokwe eok, Divyajiii"], ["Palauan", "Ak mesisiich er kau, Divyajiii"], ["Tok Pisin", "Mi laikim yu, Divyajiii"], ["Bislama", "Mi lavem yu, Divyajiii"], ["Hiri Motu", "Lau oi lalokau, Divyajiii"], ["Quechua", "Kuyayki, Divyajiii"], ["Aymara", "Munsma, Divyajiii"], ["Guarani", "Rohayhu, Divyajiii"], ["Nahuatl", "Nimitztlazohtla, Divyajiii"], ["Yucatec Maya", "In yaakumech, Divyajiii"], ["K’iche’", "Katinwajo’, Divyajiii"], ["Mapudungun", "Inche ayün eymi, Divyajiii"], ["Haitian Creole", "Mwen renmen ou, Divyajiii"], ["Jamaican Patois", "Mi luv yuh, Divyajiii"], ["Papiamento", "Mi stima bo, Divyajiii"], ["Sranan Tongo", "Mi lobi yu, Divyajiii"], ["Mauritian Creole", "Mo kontan twa, Divyajiii"], ["European Portuguese", "Amo-te, Divyajiii"], ["Aragonese", "T’aimo, Divyajiii"], ["Asturian", "Quiérote, Divyajiii"], ["Walloon", "Dji t’aime, Divyajiii"], ["Picard", "J’t’aime, Divyajiii"], ["Ladin", "Te am, Divyajiii"], ["Friulian", "Ti vuei ben, Divyajiii"], ["Aromanian", "Ti voi, Divyajiii"], ["Kashubian", "Kòchóm ce, Divyajiii"], ["Silesian", "Kochōm cie, Divyajiii"], ["Upper Sorbian", "Lubuju će, Divyajiii"], ["Lower Sorbian", "Lubuju śi, Divyajiii"], ["Rusyn", "Я тя люблю, Divyajiii"], ["Belarusian", "Я цябе кахаю, Divyajiii"], ["Old English", "Ic lufie þe, Divyajiii"], ["Old Norse", "Ek elska þik, Divyajiii"], ["Gothic", "Frijo þuk, Divyajiii"], ["Ancient Greek", "Φιλῶ σε, Divyajiii"], ["Biblical Hebrew", "אֲנִי אוֹהֵב אוֹתָךְ, Divyajiii"], ["Aramaic", "Rakhimna lakh, Divyajiii"], ["Egyptian Arabic", "بحبك, Divyajiii"], ["Moroccan Arabic", "كنبغيك, Divyajiii"], ["Tunisian Arabic", "نحبك, Divyajiii"], ["Gulf Arabic", "أحبج, Divyajiii"], ["Uyghur", "مەن سېنى سۆيىمەن, Divyajiii"], ["Tibetan", "ང་ཁྱེད་ལ་དགའ་པོ་ཡོད།, Divyajiii"], ["Meitei", "ꯑꯩꯅ ꯅꯪꯕꯨ ꯅꯨꯡꯁꯤ, Divyajiii"], ["Sindhi", "مان توسان پيار ڪريان ٿو, Divyajiii"], ["Konkani", "हांव तुजेर मोग करता, Divyajiii"], ["Bhojpuri", "हम तोहसे प्यार करीले, Divyajiii"], ["Maithili", "हम अहाँ सँ प्रेम करैत छी, Divyajiii"], ["Dogri", "मैं तुगी प्यार करदा आं, Divyajiii"], ["Haryanvi", "मैं तन्नै प्यार करूँ सूँ, Divyajiii"], ["Rajasthani", "म्हैं थाने प्यार करूं, Divyajiii"], ["Chhattisgarhi", "मंय तैंला मया करथों, Divyajiii"], ["Magahi", "हम तोरा से प्यार करऽ हिअइ, Divyajiii"], ["Garhwali", "मी त्वै प्यार करदुं, Divyajiii"], ["Kodava", "Naan ninna preethisuthini, Divyajiii"], ["Khasi", "Nga ieit ia phi, Divyajiii"], ["Garo", "Anga nang·na ka·sa, Divyajiii"], ["Mizo", "Ka hmangaih che, Divyajiii"], ["Kokborok", "Ang nwngkha hamjakgo, Divyajiii"], ["Newari", "Ji chanta maya yaana, Divyajiii"], ["Pali", "Ahaṃ taṃ piyāyāmi, Divyajiii"], ["Awadhi", "हम तोहसे पियार करत हई, Divyajiii"], ["Braj", "मैं तोसे प्यार करूँ, Divyajiii"], ["Bundeli", "मैं तोसे प्यार करथौं, Divyajiii"], ["Bagheli", "हम तोहसे प्रेम करित हन, Divyajiii"], ["Malvi", "म्हूं थाने प्यार करूं, Divyajiii"], ["Angika", "हम तोरा सँ प्रेम करै छी, Divyajiii"], ["Gondi", "Nīku premincēnu, Divyajiii"], ["Interlingua", "Io te ama, Divyajiii"], ["Ido", "Me amas tu, Divyajiii"], ["Volapük", "Löfob oli, Divyajiii"], ["Lojban", "Mi prami do, Divyajiii"], ["Toki Pona", "mi olin e sina, Divyajiii"], ["Swiss German", "Ich lieb di, Divyajiii"], ["Bavarian", "I mog di, Divyajiii"], ["Austrian German", "I lieb di, Divyajiii"], ["Low German", "Ik heff di leev, Divyajiii"], ["Pennsylvania Dutch", "Ich hab dich lieb, Divyajiii"], ["Plautdietsch", "Ekj hald die leew, Divyajiii"], ["Kölsch", "Isch leev disch, Divyajiii"], ["Alsatian", "Ich hàb dich lieb, Divyajiii"], ["Seychellois Creole", "Mon kontan ou, Divyajiii"], ["Réunion Creole", "Mi aim a ou, Divyajiii"], ["Cape Verdean Creole", "N ta ama-u, Divyajiii"], ["Guinea-Bissau Creole", "N misti-u, Divyajiii"], ["Tsonga", "Ndza ku rhandza, Divyajiii"], ["Swati", "Ngiyakutsandza, Divyajiii"], ["Venda", "Ndi a ni funa, Divyajiii"], ["Kikuyu", "Nĩngwendete, Divyajiii"], ["Luo", "Aheri, Divyajiii"], ["Kalenjin", "Achamin, Divyajiii"], ["Kimbundu", "Ngakuzola, Divyajiii"], ["Fon", "Un nyi wan, Divyajiii"], ["Ga", "Miisumɔ bo, Divyajiii"], ["Dagbani", "N nyɛla ni, Divyajiii"], ["Dinka", "A yin ke, Divyajiii"], ["Zarma", "Ay ga ba ni, Divyajiii"], ["Sango", "Mbi yeke na mo, Divyajiii"], ["Krio", "A lɔv yu, Divyajiii"], ["Susu", "N bara i ma, Divyajiii"], ["Mandinka", "N be i kanu, Divyajiii"], ["Javanese", "Aku tresna karo kowe, Divyajiii"], ["Sundanese", "Abdi bogoh ka anjeun, Divyajiii"], ["Balinese", "Tiang tresna ring ragane, Divyajiii"], ["Madurese", "Sengko’ tresna ka be’en, Divyajiii"], ["Minangkabau", "Ambo cinto ka ang, Divyajiii"], ["Acehnese", "Lon sayang gata, Divyajiii"], ["Buginese", "Upoji’ko, Divyajiii"], ["Makassarese", "Ku cinta ko, Divyajiii"], ["Batak Toba", "Holong rohangku tu ho, Divyajiii"], ["Sasak", "Aku tresna side, Divyajiii"], ["Tetum", "Hau hadomi o, Divyajiii"], ["Hmong", "Kuv hlub koj, Divyajiii"], ["Shan", "ၵဝ်ႁၵ်ႉၸဝ်ႈ, Divyajiii"], ["Jingpho", "Ngai nang hpe tsaw ra ai, Divyajiii"], ["Tuvaluan", "Au e alofa ia koe, Divyajiii"], ["Niuean", "Fakaalofa atu au ki a koe, Divyajiii"], ["Cook Islands Māori", "Ka inangaro au ia koe, Divyajiii"], ["Tokelauan", "E alofa au ia koe, Divyajiii"], ["Gilbertese", "I tangiriko, Divyajiii"], ["Hakka", "Ngai oi ngi, Divyajiii"], ["Cantonese", "我愛你, Divyajiii"], ["Shanghainese", "吾爱侬, Divyajiii"], ["Hokkien", "Góa ài lí, Divyajiii"], ["Teochew", "Ua ai lu, Divyajiii"], ["Northern Thai", "ฮักเจ้า, Divyajiii"], ["Cebuano", "Gihigugma tika, Divyajiii"], ["Ilocano", "Ay-ayaten ka, Divyajiii"], ["Hiligaynon", "Palangga ta ka, Divyajiii"], ["Waray", "Hinigugma ko ikaw, Divyajiii"], ["Kapampangan", "Kaluguran daka, Divyajiii"], ["Pangasinan", "Inaro taka, Divyajiii"], ["Bikol", "Namumutan ta ka, Divyajiii"], ["Chavacano", "Ta ama yo contigo, Divyajiii"], ["Tagalog", "Mahal na mahal kita, Divyajiii"], ["Tausug", "Kalasahan ta kaw, Divyajiii"], ["Maranao", "Pekababayaan ta ka, Divyajiii"], ["Kinaray-a", "Palangga ta ikaw, Divyajiii"], ["Valencian", "T’estime, Divyajiii"], ["Mallorcan", "T’estim, Divyajiii"], ["Aranese", "T’estimi, Divyajiii"], ["Ligurian", "Te veuggio ben, Divyajiii"], ["Piedmontese", "I veuj bin, Divyajiii"], ["Lombard", "Te voeuri ben, Divyajiii"], ["Emilian", "A t’vój bän, Divyajiii"], ["Romagnol", "A t’vój ben, Divyajiii"], ["Gascon", "Que t’aimi, Divyajiii"], ["Northern Sami", "Mun ráhkistan du, Divyajiii"], ["Scots", "A luve ye, Divyajiii"], ["Australian English", "Love ya, Divyajiii"], ["West Frisian", "Ik hâld fan dy, Divyajiii"], ["North Frisian", "Ik hääw di liiw, Divyajiii"], ["Saterland Frisian", "Iek hääb die ljoo, Divyajiii"], ["Belgian Dutch", "Ik zie je graag, Divyajiii"], ["Kurdish (Sorani)", "خۆشم دەوێیت, Divyajiii"], ["Ossetian", "Æз дæ уарзын, Divyajiii"], ["Chechen", "Суна хьо дукха веза, Divyajiii"], ["Avar", "Дун мунго вуго, Divyajiii"], ["Lezgian", "Зи ваз кIанзава, Divyajiii"], ["Abkhaz", "Сара уара сгәы иаанагоит, Divyajiii"], ["Gagauz", "Seni severim, Divyajiii"], ["Crimean Tatar", "Men seni sevem, Divyajiii"], ["Buryat", "Би шамдаа дуратайб, Divyajiii"], ["Kalmyk", "Би чамд дуртав, Divyajiii"], ["Chuvash", "Эпӗ сана юрататӑп, Divyajiii"], ["Sakha (Yakut)", "Мин эйиигин таптыыбын, Divyajiii"], ["Syriac", "ܪܚܡ ܐܢܐ ܠܟ, Divyajiii"], ["Coptic", "Ϯⲙⲉⲣⲓⲧⲕ, Divyajiii"], ["Classical Sanskrit", "त्वयि मम प्रेम अस्ति, Divyajiii"], ["Old Irish", "At·tá grád agam ort, Divyajiii"], ["Quenya", "Melin tye, Divyajiii"], ["Sindarin", "Gi melin, Divyajiii"], ["Inuktitut", "ᓇᒡᓕᒋᕙᒋᑦ, Divyajiii"], ["Cree", "Kisâkihitin, Divyajiii"], ["Ojibwe", "Gizaagi’in, Divyajiii"], ["Mohawk", "Konoronhkwa, Divyajiii"], ["Cherokee", "ᎬᎨᏳᎢ, Divyajiii"], ["Navajo", "Ayóó ánóshní, Divyajiii"], ["Lakota", "Thečhíȟila, Divyajiii"], ["Choctaw", "Chi hollo li, Divyajiii"]];
+const NM=DATA.map(d=>d[0]),L=DATA.map(d=>d[1]);
+document.getElementById('sub').textContent='I love you · '+new Set(NM).size+' languages · tap any word';
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H,D,sc,cx,cy;
+const TT=['#ff2f45','#6aa9ff','#ffd9c9'],cache=new Map();
+function S(k,c){const key=k*3+c;let s=cache.get(key);if(s)return s;const e=document.createElement('canvas'),g=e.getContext('2d'),f=22,F=f+'px "Segoe UI",Roboto,"Noto Sans",Arial,sans-serif';g.font=F;e.width=Math.ceil(g.measureText(L[k]).width)+10;e.height=f+12;g.font=F;g.textBaseline='middle';g.fillStyle=TT[c];g.shadowColor=TT[c];g.shadowBlur=4;g.fillText(L[k],5,e.height/2+1);cache.set(key,e);return e}
+function size(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;sc=Math.min(W*0.8/22,H*0.6/30);cx=W/2;cy=H*0.47}
+addEventListener('resize',size);size();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const nrm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const gs=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random()-.5;return u};
+const E=[
+ {c:[2.2,-2.5,0],r:[6.8,10.5,6.3],th:.38,w:520,p:0,tp:1},
+ {c:[-3.8,-1.8,3.6],r:[5.6,8.4,4.6],th:.30,w:360,p:0,tp:0},
+ {c:[-7.4,1.5,-1],r:[3.6,5,3.6],th:.1,w:170,p:0,tp:0},
+ {c:[3.2,6,-4.2],r:[4.6,3.3,3.6],th:0,w:160,p:0,tp:0}];
+const rz=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a),v[2]];
+function inside(q,i){
+  for(let j=0;j<E.length;j++){if(j===i)continue;const e=E[j];
+    const l=rz([q[0]-e.c[0],q[1]-e.c[1],q[2]-e.c[2]],-e.th);
+    if((l[0]/e.r[0])**2+(l[1]/e.r[1])**2+(l[2]/e.r[2])**2<.86)return true}
+  return false;
+}
+const P=[];
+function add(pos,n,p,b,w){P.push({x:pos[0],y:pos[1],z:pos[2],nx:n[0],ny:n[1],nz:n[2],c:p,b:b,k:P.length%L.length,
+  sx:rnd(-45,45),sy:rnd(-45,45),sz:rnd(-45,45),d:Math.random()*1.2,ph:Math.random()*6.28,vx:rnd(-1,1),vy:rnd(-1,1),vz:rnd(-1,1)})}
+E.forEach((e,i)=>{
+  let n=0,tries=0;
+  while(n<e.w&&tries<e.w*40){tries++;
+    const v=nrm([gs(),gs(),gs()]);
+    const t=v[1]<0?1+v[1]*e.tp*.32:1;
+    let q=rz([v[0]*e.r[0]*t,v[1]*e.r[1],v[2]*e.r[2]*t],e.th);
+    q=[q[0]+e.c[0],q[1]+e.c[1],q[2]+e.c[2]];
+    if(inside(q,i))continue;
+    add(q,rz(nrm([v[0]/e.r[0],v[1]/e.r[1],v[2]/e.r[2]]),e.th),0,0);n++;
+  }
+});
+function cr(A,t){const n=A.length-1,i=Math.min(n-1,Math.floor(t*n)),u=t*n-i,a=A[Math.max(0,i-1)],b=A[i],c=A[i+1],d=A[Math.min(n,i+2)];
+  return[0,1,2].map(k=>.5*(2*b[k]+(-a[k]+c[k])*u+(2*a[k]-5*b[k]+4*c[k]-d[k])*u*u+(-a[k]+3*b[k]-3*c[k]+d[k])*u*u*u))}
+const TB=[
+ [[[.5,4,0],[.5,9,-.5],[1.5,13,-1],[5,14,-2],[8,11,-3],[8.5,6,-3.5]],2.1,190,0,0],
+ [[[-1.8,4,4],[-1.8,9,3.5],[-.5,12,2.5],[3,13.5,1]],1.9,120,1,0],
+ [[[3,13.5,1],[7,14,0],[10,12,-1]],1.3,50,1,0],
+ [[[-6.5,5,-1],[-6.5,10,-1],[-6,15,-1]],1.4,90,1,0],
+ [[[-7,-3,-1.5],[-7.5,-7,-1.5],[-7.5,-10,-1.5]],1.3,45,1,0],
+ [[[5,6,-4],[9,7,-4.5],[12,8,-4]],1,40,1,0],
+ [[[5,5,-5],[9,3,-5.5],[12,2,-5]],1,40,1,0],
+ [[[-.5,6,5],[.3,1,7.1],[2.5,-5,6.3],[5,-11,2]],.4,110,2,1],
+ [[[-3,5.5,5],[-7.5,4.5,4],[-9,-1,3.2],[-7,-7,4]],.4,90,2,1]];
+for(const [A,r,w,p,b] of TB){
+  for(let i=0;i<w;i++){
+    const t=Math.random(),c=cr(A,t),c2=cr(A,Math.min(1,t+.02)),c1=cr(A,Math.max(0,t-.02));
+    const T=nrm([c2[0]-c1[0],c2[1]-c1[1],c2[2]-c1[2]]);
+    const N1=nrm(cross(T,Math.abs(T[2])>.9?[1,0,0]:[0,0,1])),N2=cross(T,N1);
+    const f=Math.random()*6.283,n=[N1[0]*Math.cos(f)+N2[0]*Math.sin(f),N1[1]*Math.cos(f)+N2[1]*Math.sin(f),N1[2]*Math.cos(f)+N2[2]*Math.sin(f)];
+    add([c[0]+n[0]*r,c[1]+n[1]*r,c[2]+n[2]*r],n,p,b);
+  }
+}
+const stars=[];for(let i=0;i<80;i++)stars.push({x:Math.random(),y:Math.random(),p:Math.random()*6.28,s:rnd(.6,2.2),v:rnd(.8,2.6),g:Math.random()<.4});
+let ang=0,vel=.005,drag=false,lx=0,moved=0,burst=0,T0=performance.now(),last=T0;
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;moved=0;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lx;lx=e.clientX;moved+=Math.abs(dx);ang+=dx*.01;vel=dx*.0006});
+cv.addEventListener('pointerup',()=>{drag=false;if(moved<6)burst=1});
+const ease=x=>1-Math.pow(1-x,3),LD=nrm([-.4,.6,.7]);
+function frame(now){
+  const t=(now-T0)/1000,dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!drag){vel+=(.005-vel)*.02;ang+=vel}
+  burst*=Math.pow(.18,dt);
+  ctx.setTransform(D,0,0,D,0,0);ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#06020a';ctx.fillRect(0,0,W,H);
+  const ph=(t*1.2)%1,pulse=Math.exp(-(((ph-.12)/.06)**2))+.6*Math.exp(-(((ph-.32)/.07)**2));
+  const beat=1+.05*pulse,R=Math.max(W,H);
+  ctx.globalCompositeOperation='lighter';
+  let g=ctx.createRadialGradient(cx,cy,0,cx,cy,sc*26*beat);
+  g.addColorStop(0,'rgba(255,40,70,'+(.22+.1*pulse)+')');g.addColorStop(.5,'rgba(255,150,80,.09)');g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(t*.04);
+  for(let i=0;i<16;i++){ctx.rotate(Math.PI/8);
+    const lg=ctx.createLinearGradient(0,0,R*.8,0);lg.addColorStop(0,'rgba(255,214,140,.09)');lg.addColorStop(1,'rgba(255,214,140,0)');
+    ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(R*.8,-R*.03);ctx.lineTo(R*.8,R*.03);ctx.closePath();ctx.fill()}
+  ctx.restore();
+  ctx.lineWidth=1;
+  for(let i=0;i<3;i++){ctx.strokeStyle='rgba(255,210,130,'+(.15-i*.04)+')';ctx.beginPath();ctx.arc(cx,cy,sc*(19+i*3)*(1+.01*Math.sin(t*1.3+i)),0,6.283);ctx.stroke()}
+  for(const s of stars){const a=.25+.75*Math.pow(.5+.5*Math.sin(t*s.v+s.p),3),x=s.x*W,y=s.y*H,r=s.s*(1+a);
+    ctx.fillStyle=s.g?'rgba(255,220,150,'+a+')':'rgba(255,255,255,'+a+')';
+    ctx.fillRect(x-r*3,y-.5,r*6,1);ctx.fillRect(x-.5,y-r*3,1,r*6)}
+  ctx.globalCompositeOperation='source-over';
+  const ca=Math.cos(ang),sa=Math.sin(ang),tl=.1,ct=Math.cos(tl),st=Math.sin(tl),out=[];
+  for(const p of P){
+    const e=ease(Math.min(1,Math.max(0,(t-p.d*.8)/2.6)));
+    let x=(p.sx+(p.x-p.sx)*e),y=p.sy+(p.y-1.5-p.sy)*e,z=p.sz+(p.z-p.sz)*e;
+    if(burst>.01){const b=burst*14;x+=p.vx*b;y+=p.vy*b;z+=p.vz*b}
+    x*=beat;y*=beat;z*=beat;
+    const x1=x*ca+z*sa,z1=-x*sa+z*ca,y2=y*ct-z1*st,z2=y*st+z1*ct;
+    const nx=p.nx*ca+p.nz*sa,nz1=-p.nx*sa+p.nz*ca,ny=p.ny*ct-nz1*st,nz=p.ny*st+nz1*ct;
+    const sh=Math.max(0,nx*LD[0]+ny*LD[1]+nz*LD[2]);
+    out.push([x1,y2,z2,60/(60-z2),p,sh]);
+  }
+  out.sort((a,b)=>a[2]-b[2]);window._o=out;
+  for(const o of out){
+    const f=o[3],p=o[4],sh=o[5],depth=Math.min(1,Math.max(0,(o[2]+14)/28));
+    let ci=p.c;if(ci===0&&sh>.86)ci=2;
+    const k=S(p.k,ci),tw=.85+.15*Math.sin(t*2.4+p.ph*3);
+    ctx.globalAlpha=Math.min(1,(p.b?.55+.45*sh:.18+.82*Math.pow(sh,.8))*(.45+.55*depth)*tw);
+    const s=f*sc*.016*(.85+.25*depth),w=k.width*s,h=k.height*s;
+    ctx.drawImage(k,cx+o[0]*sc*f-w/2,cy-o[1]*sc*f-h/2,w,h);
+  }
+  ctx.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),tk=$('tk'),tn=$('tn'),tp=$('tp'),pn=$('pn'),ls=$('ls'),q=$('q'),bs=$('bs');
+let cur=0,hold=0,built=false;
+function show(i){cur=i;tk.classList.remove('on');setTimeout(()=>{tn.textContent=NM[i];tp.textContent=L[i];tk.classList.add('on')},180)}
+show(0);
+setInterval(()=>{if(hold>0){hold--;return}show(Math.floor(Math.random()*L.length))},2800);
+cv.addEventListener('pointerup',e=>{
+  const o=window._o;if(!o||moved>=6)return;let best=null,bz=-1e9;
+  for(const a of o){const x=cx+a[0]*sc*a[3],y=cy-a[1]*sc*a[3];
+    if(Math.abs(x-e.clientX)<32&&Math.abs(y-e.clientY)<12&&a[2]>bz){bz=a[2];best=a}}
+  if(best){burst=0;show(best[4].k);hold=3}
+});
+function build(f){
+  ls.textContent='';const fr=document.createDocumentFragment(),s=(f||'').trim().toLowerCase();
+  for(let i=0;i<L.length;i++){
+    if(s&&!(NM[i]+' '+L[i]).toLowerCase().includes(s))continue;
+    const d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span');
+    d.className='it';b.textContent=(i+1)+'. '+NM[i];t.textContent=L[i];t.dir='auto';
+    d.append(b,t);d.onclick=()=>{close();show(i);hold=3};fr.appendChild(d);
+  }
+  ls.appendChild(fr);
+}
+function open(){if(!built){build();built=true}pn.hidden=false;pn.scrollTop=0;burst=1}
+function close(){pn.hidden=true}
+$('ba').onclick=open;$('bc').onclick=close;
+q.addEventListener('input',()=>build(q.value));
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('br').onclick=()=>{show(Math.floor(Math.random()*L.length));hold=3;burst=.7};
+bs.onclick=async()=>{
+  const text='I love you in '+new Set(NM).size+' languages, Divyajiii ❤️',url=location.href;
+  try{if(navigator.share){await navigator.share({title:'I love you, Divyajiii',text,url});return}}catch(e){}
+  try{await navigator.clipboard.writeText(text+' '+url);bs.textContent='✅ Copied';setTimeout(()=>bs.textContent='💌 Share love',2200)}catch(e){bs.textContent='💌 Use the Share button above';setTimeout(()=>bs.textContent='💌 Share love',2600)}
+};
+})();
+</script>
+</body>
+</html>
